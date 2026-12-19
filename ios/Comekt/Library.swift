@@ -92,9 +92,10 @@ enum Library {
         return ids
     }
 
-    /// An album's cover as a 300 px JPEG data URL (a few dozen kB), or "" when it has none.
+    /// An album's cover as a 600 px JPEG data URL (around 100 kB), or "" when it has none: sharp in a grid on a
+    /// 2x screen.
     static func artwork(_ albumID: String) -> String {
-        let size = CGSize(width: 300, height: 300)
+        let size = CGSize(width: 600, height: 600)
         guard let art = collection("album", albumID)?.items.lazy.compactMap(\.artwork).first,
               let image = art.image(at: size) else { return "" }
         // image(at:) may return a much larger image; redraw it at 1x so the message stays small
@@ -102,6 +103,11 @@ enum Library {
         format.scale = 1
         let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
         return small.jpegData(compressionQuality: 0.7).map { "data:image/jpeg;base64," + $0.base64EncodedString() } ?? ""
+    }
+
+    /// The size to ask a cover for to get it whole; `bounds` is zero for some.
+    static func fullSize(_ art: MPMediaItemArtwork) -> CGSize {
+        art.bounds.width > 0 ? art.bounds.size : CGSize(width: 3000, height: 3000)
     }
 
     private static func albumArtist(_ item: MPMediaItem) -> String {

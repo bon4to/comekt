@@ -163,8 +163,11 @@ func TestReplayOnlyState(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer phone.CloseNow()
+	// a cover past the old 1 MiB limit, which made the server drop the phone
+	cover := `{"type":"cover","id":"1","artwork":"data:image/jpeg;base64,` + strings.Repeat("A", 2<<20) + `"}`
 	for _, m := range []string{
 		`{"type":"state","title":"A"}`,
+		cover,
 		`{"type":"playlists","items":[]}`,
 		`{"type":"songs","kind":"album","id":"1","items":[],"offset":250,"total":300}`,
 		`{"type":"albums","items":[],"offset":0,"total":0}`,
@@ -175,22 +178,23 @@ func TestReplayOnlyState(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	time.Sleep(50 * time.Millisecond) // let the hub store them before the remote joins
+	time.Sleep(300 * time.Millisecond) // let the hub store them, the 2 MiB cover too, before the remote joins
 
 	remote, _, err := websocket.Dial(ctx, ws, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer remote.CloseNow()
+	remote.SetReadLimit(4 << 20)
 	got := map[string]bool{}
-	for range 3 { // phone online, then the replay in any order
+	for range 4 { // phone online, then the replay in any order
 		_, b, err := remote.Read(ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
 		got[string(b)] = true
 	}
-	for _, want := range []string{`{"type":"phone","online":true}`, `{"type":"state","title":"A"}`, `{"type":"playlists","items":[]}`} {
+	for _, want := range []string{`{"type":"phone","online":true}`, `{"type":"state","title":"A"}`, `{"type":"playlists","items":[]}`, cover} {
 		if !got[want] {
 			t.Errorf("missing %s; got %v", want, got)
 		}

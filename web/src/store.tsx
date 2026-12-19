@@ -7,9 +7,9 @@ import { hashOf, routeOf } from './lib/route'
 
 // The protocol, kept in step with ios/Connect/Bridge.swift and server/main.go:
 // - to the phone: {"cmd": ...}, sent through `send` below and handled in Bridge.handle;
-// - from the phone: {"type": "state" | "playlists" | "albums" | "artists" | "songs" | "artwork" | "error"}, handled in
-//   `handle` below. The server adds {"type": "phone", "online"} and replays the latest state and playlists when a
-//   browser connects. Lists come in pages ({offset, total}); answers to a request are relayed to every browser.
+// - from the phone: {"type": "state" | "cover" | "playlists" | "albums" | "artists" | "songs" | "artwork" | "error"},
+//   handled in `handle` below. The server adds {"type": "phone", "online"} and replays the latest state, cover and
+//   playlists when a browser connects. Lists come in pages ({offset, total}); answers to a request are relayed to every browser.
 // IDs travel as strings: a persistentID is a UInt64, too big for a JavaScript number.
 
 /**
@@ -53,7 +53,10 @@ export type NowPlaying = {
   playing: boolean
   /** The iPhone's volume, 0 to 1. Missing from older iPhone apps. */
   volume?: number
+  /** The cover's iTunes URL, when the phone found it in the catalog. */
   artwork: string
+  /** Else the number of the `cover` message that carries it whole, once per song. */
+  cover?: string
   favorite?: boolean | null
   /** The song's Apple Music store ID, '' when it has none (a song not from Apple Music). Missing from older iPhone apps. */
   storeId?: string
@@ -229,6 +232,8 @@ function useStore() {
   const [server, setServer] = useState<'connecting' | 'open' | 'closed'>('connecting')
   const [phone, setPhone] = useState<boolean | null>(null)
   const [now, setNow] = useState(nothing)
+  /** The last cover the phone sent whole, and its number. */
+  const [cover, setCover] = useState({ id: '', url: '' })
   const [stateAt, setStateAt] = useState(0)
   const [playlists, setPlaylists] = useState<Playlist[] | null>(null)
   const [albums, setAlbums] = useState<Paged<Album>>()
@@ -273,6 +278,8 @@ function useStore() {
           const i = q.findIndex((x) => same(x, s))
           return i < 0 ? q : q.slice(i + 1)
         })
+      } else if (msg.type === 'cover') {
+        setCover({ id: msg.id as string, url: image(msg.artwork) })
       } else if (msg.type === 'playlists') {
         const items = msg.items as Playlist[]
         setPlaylists([...items.filter(isFavorites), ...items.filter((p) => !isFavorites(p))])
@@ -423,9 +430,13 @@ function useStore() {
     stateAt,
     /** The song playing as a listed song, when the phone or a search names it: it takes a listed song's actions. */
     known,
-    /** The playing song's cover: the phone's, else iTunes', else a drawn one. '' while the phone looks an Apple Music
-     *  song's up in the catalog, which it does for any it has no cover for. */
-    art: image(now.artwork) || image(known?.artwork && sized(known.artwork, 600)) || (now.storeId ? '' : artwork(seedOf(now.album || now.title))),
+    /** The playing song's cover at full size: iTunes', else the phone's, else a drawn one. '' while it is on its way:
+     *  the phone sends a library song's whole, and looks an Apple Music song's up in the catalog. */
+    art:
+      image(now.artwork) ||
+      (now.cover && now.cover === cover.id ? cover.url : '') ||
+      image(known?.artwork && sized(known.artwork, 3000)) ||
+      (now.storeId || now.cover ? '' : artwork(seedOf(now.album || now.title))),
     /** Shown optimistically from a click until the phone confirms; null hides the star. */
     favorite,
     isCurrent: (s: Song) => !!playing && same(s, playing),
