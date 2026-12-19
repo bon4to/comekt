@@ -52,13 +52,18 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-:root {
-  /* The one accent: Apple Music red. #E0223E fills (white on it is 4.7:1); --brand-text is every red icon and text,
-     #FF6B6F on dark as sampled from the Music app's sidebar. */
+/* The one accent: Apple Music red. #E0223E fills (white on it is 4.7:1); --brand-text is every red icon and text,
+   #FF6B6F on dark as sampled from the Music app's sidebar. Glisse sets its blue on every [data-theme] element, as the
+   full screen player is, so the red is set there too, not only on :root. */
+:root,
+[data-theme] {
   --lg-fill: #e0223e;
   --lg-on: #e0223e;
-  --lg-sidebar-icon: var(--brand-text);
   --lg-destructive: #e0223e;
+}
+
+:root {
+  --lg-sidebar-icon: var(--brand-text);
   --lg-sidebar-width: 236px;
 
   /* Warm greys, as the Music app on macOS. */
@@ -66,6 +71,8 @@
   --sidebar: #efece9;
   --foreground: #1d1b1a;
   --brand-text: #d01f3a;
+  --tip: #f7f6f5;
+  --tip-edge: rgb(0 0 0 / 0.12);
   --card: #ffffff;
   --card-foreground: #1d1b1a;
   --popover: #ffffff;
@@ -91,6 +98,8 @@
   --foreground: #f3f0ed;
   --brand-text: #ff6b6f;
   --lg-sidebar-icon: var(--brand-text);
+  --tip: #353230;
+  --tip-edge: rgb(255 255 255 / 0.12);
   --card: #2a2725;
   --card-foreground: #f3f0ed;
   --popover: #302c2a;
@@ -210,6 +219,43 @@
   background: var(--border);
 }
 
+/* The sidebar's rows are 16% over Glisse's: 15px labels and 21px icons, as the Music app's sidebar reads. Hidden, it
+   keeps a rail of those icons, wide enough for the logo with the open sidebar's 10px edges, so the logo and the icons
+   stay where they are while it narrows. */
+.lg-sidebar { --lg-sidebar-width-icon: 60px; }
+.lg-sidebar-menu-button { gap: 9px; min-height: 35px; padding: 5px 9px; font-size: 15px; }
+.lg-sidebar-menu-button > svg { width: 21px; height: 21px; }
+.lg-sidebar[data-state=collapsed][data-collapsible=icon] :is(.lg-sidebar-header, .lg-sidebar-footer, .lg-sidebar-content) { padding-inline: 10px; }
+.lg-sidebar[data-state=collapsed][data-collapsible=icon] .lg-sidebar-menu-button { width: 40px; padding-inline: 9px; }
+/* Glisse cuts the labels off as the panel narrows, so they linger until it passes them. They fade at once instead, and
+   come back once the panel has opened most of the way. */
+.lg-sidebar-menu-button > span:last-child { transition: opacity 0.15s 0.1s; }
+.lg-sidebar[data-state=collapsed][data-collapsible=icon] .lg-sidebar-menu-button > span:last-child { opacity: 0; transition: opacity 0.08s; }
+
+/* Collapsing and expanding: only the sidebar moves. Glisse eases the page's width too, which lays the whole page out
+   again on every frame; the page takes its new width at once and the sidebar slides over it. */
+.lg-sidebar-wrapper,
+.lg-sidebar {
+  --lg-sidebar-open: 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lg-sidebar-close: 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lg-sidebar-wrapper > .lg-sidebar-inset { transition: none; }
+/* the group labels and the playlists fold away, so the icons left rise together; they come back down on expanding */
+.lg-sidebar[data-state=collapsed][data-collapsible=icon] .lg-sidebar-group-label { height: 0; }
+.lg-sidebar-content { transition: gap var(--lg-sidebar-ease), padding var(--lg-sidebar-ease); }
+.lg-sidebar[data-state=collapsed][data-collapsible=icon] .lg-sidebar-content { gap: 2px; }
+.sidebar-fold {
+  height: 35px;
+  overflow: hidden;
+  transition: height var(--lg-sidebar-ease), opacity 0.2s, visibility 0s;
+}
+.lg-sidebar[data-state=collapsed] .sidebar-fold {
+  height: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: height var(--lg-sidebar-ease), opacity 0.15s, visibility 0s linear 0.25s;
+}
+
 /* Menus highlight the item under the pointer in the accent, with a white label, as macOS menus do. */
 .lg-menu-card,
 .lg-combobox-card { --lg-highlight: var(--lg-fill); }
@@ -267,15 +313,47 @@
 .lg-scroll > .lg-scroller { display: none !important; }
 .lg-scroll[data-soften] > :first-child { scrollbar-width: thin; margin-inline-end: 0; }
 
-/* An artist's picture fades into the page: faintly at first, then fully by the header's foot. */
+/* An artist's picture fades into the page under its header: shaded from 30% down the header at rest to the page's
+   colour by its foot, and blurred along the foot's last 10px. As the page scrolls, --p goes from 0 to 1 (shade in
+   views.tsx) and both layers' top edges climb, the blur catching the shade up, so they rise over the picture faster
+   than the page. Their gradients stay fixed and only the edges move, which every browser takes; the shade is drawn
+   over the blur, behind the header's text. */
 .hero-fade {
+  --p: 0;
+  position: relative;
+}
+.hero-fade::before,
+.hero-fade::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero-fade::before {
+  top: calc((100% - 10px) * (1 - var(--p)) - 30% * var(--p));
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  mask-image: linear-gradient(to bottom, transparent, #000 60%);
+}
+.hero-fade::after {
+  top: calc(30% - 60% * var(--p));
   background: linear-gradient(
     to bottom,
-    transparent 30%,
-    color-mix(in oklab, var(--background) 8%, transparent) 45%,
-    color-mix(in oklab, var(--background) 25%, transparent) 58%,
-    color-mix(in oklab, var(--background) 52%, transparent) 72%,
-    color-mix(in oklab, var(--background) 80%, transparent) 86%,
+    transparent,
+    color-mix(in oklab, var(--background) 8%, transparent) 21%,
+    color-mix(in oklab, var(--background) 25%, transparent) 40%,
+    color-mix(in oklab, var(--background) 52%, transparent) 60%,
+    color-mix(in oklab, var(--background) 80%, transparent) 80%,
     var(--background)
   );
 }
+
+/* Tailwind 4's base, and Glisse after it, give buttons the arrow; a web remote's buttons take the hand. Unlayered, so
+   it beats both. */
+:where(button:not(:disabled), [role='button']:not([aria-disabled='true'])) { cursor: pointer; }
+
+/* The page runs beneath the sidebar, which frosts it and takes on its colours, as the Music app's does. */
+.lg-sidebar-wrapper > .lg-sidebar-inset { border-inline-start-width: 0; }
+.lg-sidebar-panel { backdrop-filter: blur(20px) saturate(1.8); }

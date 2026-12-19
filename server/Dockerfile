@@ -6,6 +6,8 @@ WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
+# the version the remote shows; the build has no .git to read it from
+ARG VITE_VERSION
 # writes /src/server/web/index.html
 RUN npm run build
 

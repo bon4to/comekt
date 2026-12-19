@@ -416,13 +416,13 @@ function RowActions({ song }: { song: Song }) {
   )
 }
 
-/** The bars beside the song playing, as in the Music app: they move while it plays and rest while it's paused. */
+/** The bars beside the song playing, as in the Music app: they move while it plays and lie flat while it's paused. */
 function Meter({ playing }: { playing: boolean }) {
   const bars = ['h-[3px]', 'h-[6px] [animation-delay:-310ms]', 'h-[10px] [animation-delay:-470ms]', 'h-[6px] [animation-delay:-310ms]', 'h-[3px]']
   return (
     <span aria-hidden className="flex h-4 items-center gap-[2px]">
       {bars.map((bar, i) => (
-        <i key={i} className={cn('w-[2px] rounded-full bg-current', bar, playing && 'motion-safe:animate-meter')} />
+        <i key={i} className={cn('w-[2px] rounded-full bg-current', playing ? cn(bar, 'motion-safe:animate-meter') : 'h-[3px]')} />
       ))}
     </span>
   )
@@ -432,7 +432,11 @@ function SongRow({ song, from, mode, phone }: { song: Song; from?: Collected; mo
   const app = useApp()
   const [hot, setHot] = useState(false)
   const now = app.isCurrent(song)
-  const play = () => (from?.c ? app.playCollection(from.c, from.name, { from: song }) : app.play(song))
+  const playing = now && !!app.playing?.playing
+  // the song playing pauses and resumes in place; any other starts
+  const play = () => (now ? app.toggle() : from?.c ? app.playCollection(from.c, from.name, { from: song }) : app.play(song))
+  const action = `${playing ? 'Pause' : 'Play'} ${song.title}`
+  const icon = playing ? <PauseFill className="size-3.5" aria-hidden /> : <Play className="size-3.5" fill="currentColor" aria-hidden />
   const menu = songMenu(app, song, play)
   const fav = now && app.favorite
   const album = mode === 'album'
@@ -485,18 +489,18 @@ function SongRow({ song, from, mode, phone }: { song: Song; from?: Collected; mo
           {album ? (
             <button
               type="button"
-              aria-label={`Play ${song.title}`}
+              aria-label={action}
               onClick={play}
               className={cn('grid h-8 w-full place-items-center text-[13px] tabular-nums text-muted-foreground', now && 'text-brand')}
             >
-              {now && !hot ? <Meter playing={!!app.playing?.playing} /> : hot ? <Play className="size-3.5 text-foreground" fill="currentColor" aria-hidden /> : song.track || ''}
+              {now && !hot ? <Meter playing={playing} /> : hot ? <span className="text-foreground">{icon}</span> : song.track || ''}
             </button>
           ) : (
-            <button type="button" aria-label={`Play ${song.title}`} onClick={play} className="relative block size-9 overflow-hidden rounded-[5px]">
+            <button type="button" aria-label={action} onClick={play} className="relative block size-9 overflow-hidden rounded-[5px]">
               {cover}
               {(hot || now) && (
                 <span className="absolute inset-0 grid place-items-center bg-black/45 text-white">
-                  {now && !hot ? <Meter playing={!!app.playing?.playing} /> : <Play className="size-3.5" fill="currentColor" aria-hidden />}
+                  {now && !hot ? <Meter playing={playing} /> : icon}
                 </span>
               )}
             </button>
@@ -510,17 +514,18 @@ function SongRow({ song, from, mode, phone }: { song: Song; from?: Collected; mo
           ) : (
             <span className="block truncate text-xs text-muted-foreground">{song.album}</span>
           )}
-          {album && hot && <RowActions song={song} />}
         </span>
         {!album && (
           <span role="cell" className="relative min-w-0">
             <span className="block truncate text-[13px] text-muted-foreground">{song.artist}</span>
-            {hot && <RowActions song={song} />}
+            {hot && mode === 'search' && <RowActions song={song} />}
           </span>
         )}
         {mode !== 'search' && (
-          <span role="cell" className="text-right text-[13px] tabular-nums text-muted-foreground">
-            {song.duration ? fmt(song.duration) : ''}
+          // on hover the actions take the time's place, as in the Music app
+          <span role="cell" className="relative text-right text-[13px] tabular-nums text-muted-foreground">
+            <span className={cn(hot && 'invisible')}>{song.duration ? fmt(song.duration) : ''}</span>
+            {hot && <RowActions song={song} />}
           </span>
         )}
         <span role="cell" className="row-actions grid place-items-center">
