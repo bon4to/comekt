@@ -69,6 +69,20 @@ const minutes = (songs: Song[]) => Math.round(songs.reduce((t, s) => t + (s.dura
 // ---------------------------------------------------------------- Search
 
 /** A titled row of tiles that scrolls sideways, as the Music app's search shows artists and albums. */
+/** Shift and a mouse wheel scroll a shelf sideways, which some browsers leave to the page as a vertical scroll. */
+function sideways(el: HTMLDivElement | null) {
+  if (!el) return
+  const onWheel = (e: WheelEvent) => {
+    // a trackpad, or a browser that turned it sideways already, sends deltaX
+    if (!e.shiftKey || e.deltaX || !e.deltaY) return
+    e.preventDefault()
+    // scrollBy, not scrollLeft: the snap goes on to the next tile instead of back to the nearest
+    el.scrollBy({ left: e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : 1) })
+  }
+  el.addEventListener('wheel', onWheel, { passive: false })
+  return () => el.removeEventListener('wheel', onWheel)
+}
+
 function Shelf({ title, onMore, children }: { title: string; onMore?: () => void; children: ReactNode }) {
   return (
     <section className="mb-9">
@@ -81,7 +95,7 @@ function Shelf({ title, onMore, children }: { title: string; onMore?: () => void
         )}
       </div>
       {/* no "…" menu on these tiles: Glisse menus open inside their row and would be cut off */}
-      <div className="no-scrollbar -mx-8 flex snap-x gap-5 overflow-x-auto scroll-px-8 px-8 pb-2 max-[600px]:-mx-4 max-[600px]:gap-3 max-[600px]:scroll-px-4 max-[600px]:px-4">
+      <div ref={sideways} className="no-scrollbar -mr-8 -ml-[calc(2rem+var(--under,0px))] flex snap-x gap-5 overflow-x-auto scroll-pr-8 scroll-pl-[calc(2rem+var(--under,0px))] pr-8 pl-[calc(2rem+var(--under,0px))] pb-2 max-[600px]:-mx-4 max-[600px]:gap-3 max-[600px]:scroll-px-4 max-[600px]:px-4">
         {children}
       </div>
     </section>
@@ -493,11 +507,11 @@ function Detail({ c }: { c: Collection }) {
         name={name}
         songs={songs}
         // the Artists list names the artist's cover, and a song's album stands in until it loads
-        hero={(copy) =>
+        hero={
           page === undefined ? (
             <Skeleton className={heroArt} />
           ) : (
-            <Cover album={app.artists?.items.find((a) => a.id === c.id)?.album ?? songs[0]?.albumId} seed={name} backdrop={!copy} className={heroArt} />
+            <Cover album={app.artists?.items.find((a) => a.id === c.id)?.album ?? songs[0]?.albumId} seed={name} className={heroArt} />
           )
         }
         buttons={collectionButtons(app, c, name)}
@@ -559,12 +573,36 @@ const artistSongs = 5
  * An artist, as the Music app shows one: the name, its songs, then its albums. `top` marks songs in catalog order,
  * which iTunes ranks by popularity; the library's come in the phone's order. `tile` draws an album.
  */
+/**
+ * Raises an artist page's bottom shade and blur (--p, from 0 to 1, in index.css) over the first half of the picture's
+ * height of scroll, so they climb over the picture. A scroll listener, as Firefox has no scroll timelines.
+ */
+function shade(el: HTMLElement | null) {
+  const view = el?.closest('.lg-scroll-view')
+  if (!el || !view) return
+  let frame = 0
+  const set = () => {
+    frame = 0
+    el.style.setProperty('--p', String(Math.min(1, view.scrollTop / (el.offsetHeight / 2))))
+  }
+  const onScroll = () => {
+    if (!frame) frame = requestAnimationFrame(set)
+  }
+  set()
+  view.addEventListener('scroll', onScroll, { passive: true })
+  return () => {
+    cancelAnimationFrame(frame)
+    view.removeEventListener('scroll', onScroll)
+  }
+}
+
 function ArtistPage(props: {
   name: string
   songs: Song[]
   top?: boolean
-  /** The artist's picture, behind the name and fading into the page. A `copy` is drawn blurred, for the sides. */
-  hero: (copy?: boolean) => ReactNode
+  /** The artist's picture, behind the name and fading into the page, and again blurred for the sides. Not a Glisse
+      backdrop: its glass would bend the bare picture, without the fade and the blur drawn over it. */
+  hero: ReactNode
   buttons: ReactNode
   body: (cap?: number) => ReactNode
   tile: (id: string, first: Song) => ReactNode
@@ -586,20 +624,15 @@ function ArtistPage(props: {
             to the edges, blurred as one, so the seams don't show; the frame's sides fade into that. */}
         <div aria-hidden className="absolute inset-0 blur-2xl max-[600px]:hidden">
           <div className="absolute inset-y-0 left-1/2 w-full max-w-[860px] -translate-x-1/2">
-            {props.hero(true)}
-            <div className="absolute inset-y-0 right-full w-full -scale-x-100">{props.hero(true)}</div>
-            <div className="absolute inset-y-0 left-full w-full -scale-x-100">{props.hero(true)}</div>
+            {props.hero}
+            <div className="absolute inset-y-0 right-full w-full -scale-x-100">{props.hero}</div>
+            <div className="absolute inset-y-0 left-full w-full -scale-x-100">{props.hero}</div>
           </div>
         </div>
-        <div className="relative mx-auto h-full w-full max-w-[860px] mask-x-from-85% mask-x-to-100% max-[600px]:mask-none">{props.hero()}</div>
+        <div className="relative mx-auto h-full w-full max-w-[860px] mask-x-from-85% mask-x-to-100% max-[600px]:mask-none">{props.hero}</div>
       </div>
-      <header className="hero-fade -mx-8 flex min-h-[var(--hero)] flex-col justify-end pt-[calc(var(--lg-edge-top-size,0px)+1.5rem)] pb-2 text-center max-[600px]:-mx-4">
+      <header ref={shade} className="hero-fade -mx-8 flex min-h-[var(--hero)] flex-col justify-end pt-[calc(var(--lg-edge-top-size,0px)+1.5rem)] pb-2 text-center max-[600px]:-mx-4">
         <h1 className="px-4 text-[34px] leading-tight font-bold tracking-tight">{props.name}</h1>
-        {n > 0 && (
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            {albums.length} {albums.length === 1 ? 'album' : 'albums'}, {n} {n === 1 ? 'song' : 'songs'}
-          </p>
-        )}
         <div className="mt-4 flex justify-center">{props.buttons}</div>
       </header>
       {/* opaque, to hide the pinned picture as it passes under */}
@@ -658,7 +691,7 @@ function CatalogDetail({ c }: { c: Collection }) {
         top
         name={name}
         songs={songs}
-        hero={(copy) => (page === undefined ? <Skeleton className={heroArt} /> : <Cover src={art} seed={name || c.id} backdrop={!copy} className={heroArt} />)}
+        hero={page === undefined ? <Skeleton className={heroArt} /> : <Cover src={art} seed={name || c.id} className={heroArt} />}
         buttons={buttons}
         body={body}
         tile={(id, s) => <Tile key={id} title={s.album} src={image(s.artwork && sized(s.artwork, 400))} onOpen={() => app.open({ kind: 'album', id }, true)} />}

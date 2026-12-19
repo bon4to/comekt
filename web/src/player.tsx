@@ -1,4 +1,4 @@
-import { Button, ContextMenu, Glass, Menu, Sheet, Slider, type MenuEntry } from 'glisse'
+import { Button, ContextMenu, Glass, Menu, Sheet, type MenuEntry } from 'glisse'
 import { Disc3, Ellipsis, ListEnd, ListMusic, MicVocal, ListPlus, Maximize2, Repeat, Shuffle, Star, Volume, Volume1, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent, type ReactNode, type Ref, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
@@ -208,7 +208,7 @@ export function Capsule({ onFullScreen }: { onFullScreen: () => void }) {
   }
   const panel = () => app.setPanel(!app.panel)
   return (
-    <Glass className="absolute bottom-3.5 left-1/2 z-10 h-[58px] w-[min(800px,calc(100%-40px))] -translate-x-1/2 rounded-full">
+    <Glass className="absolute bottom-3.5 left-[calc(50%+var(--under,0px)/2)] z-10 h-[58px] w-[min(800px,calc(100%-40px-var(--under,0px)))] -translate-x-1/2 rounded-full">
       <ContextMenu ref={area} aria-label="Now Playing" items={menu} className="flex size-full items-center gap-4 px-3">
         <div className="flex shrink-0 items-center gap-0.5">
           <Flat label={`Shuffle${missing}`} disabled>
@@ -415,14 +415,19 @@ function Scrubber({ stacked }: { stacked?: boolean }) {
     setDrag(null)
   }
   const slider = (
-    <Slider
+    // native, as the volume is: Glisse's thumb is finger-sized
+    <input
+      type="range"
       aria-label="Position"
-      className="flex-1"
+      // stacked, it sits in a column, where flex-1 would size its height
+      className={cn('range', stacked ? 'w-full' : 'flex-1')}
+      style={{ '--value': `${d ? (shown / d) * 100 : 0}%` } as CSSProperties}
       min={0}
       max={d}
+      step={1}
       value={shown}
       disabled={app.offline || !d}
-      onValueChange={setDrag}
+      onChange={(e) => setDrag(Number(e.currentTarget.value))}
       onPointerUp={commit}
       onKeyUp={commit}
     />
