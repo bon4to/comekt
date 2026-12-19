@@ -26,7 +26,10 @@ final class Bridge: ObservableObject {
     private var songKey = ""
     private var cover: UIImage? // the current song's artwork, found once per song
     private var tint: UIColor?
-    private var artwork = "" // the same artwork as a data URL, for the remotes
+    private var artwork = "" // the cover's iTunes URL, for the remotes, when it came from the catalog
+    // else the cover itself, sent once per song as its own message and named in every state by its number
+    private var coverMessage: [String: Any]?
+    private var covers = 0
     private var libraryIDs: [String: String] = [:] // the current song's album and artist, if it is in the library
     private var catalogIDs: [String: String] = [:] // else its album and artist in the catalog, as store IDs
     // shortcut: iOS has no API that sets the system volume; this view's own slider does (issue #18). If an update breaks
@@ -102,6 +105,7 @@ final class Bridge: ObservableObject {
         connected = false
         receive(task)
         sendState()
+        if let coverMessage { send(coverMessage) }
         sendPlaylists()
 
         pingTimer?.invalidate()
@@ -275,7 +279,7 @@ final class Bridge: ObservableObject {
             catalogIDs = [:]
             // a streamed song's artwork here is often missing or the song before's, and it has no album or artist to go
             // to: the catalog has all three
-            setCover(libraryIDs.isEmpty ? nil : item.artwork?.image(at: CGSize(width: 300, height: 300)))
+            setCover(libraryIDs.isEmpty ? nil : item.artwork.flatMap { $0.image(at: Library.fullSize($0)) })
             if item.playbackStoreID != "0", cover == nil || libraryIDs.isEmpty {
                 lookUp(item.playbackStoreID, of: songKey)
             }
@@ -299,6 +303,7 @@ final class Bridge: ObservableObject {
         ]
         // "itemId", "albumId" and "artistId": the library's IDs; without "itemId", the album and artist are the catalog's
         if item != nil { state.merge(libraryIDs.isEmpty ? catalogIDs : libraryIDs) { a, _ in a } }
+        if item != nil, let id = coverMessage?["id"] { state["cover"] = id }
         send(state)
     }
 
@@ -306,10 +311,17 @@ final class Bridge: ObservableObject {
         [String(item.persistentID), item.playbackStoreID, item.title ?? "", item.artist ?? ""].joined(separator: "|")
     }
 
-    private func setCover(_ image: UIImage?) {
+    /// Shows a cover here and on the remotes: by its iTunes `url` when the catalog gave it, else as the image itself,
+    /// at full size. It travels once per song, not in every state: a full-size cover can be several megabytes.
+    private func setCover(_ image: UIImage?, url: String = "") {
         cover = image
         tint = image?.averageColor
-        artwork = image?.jpegData(compressionQuality: 0.7).map { "data:image/jpeg;base64," + $0.base64EncodedString() } ?? ""
+        artwork = url
+        coverMessage = nil
+        guard url.isEmpty, let data = image?.jpegData(compressionQuality: 0.9) else { return }
+        covers += 1
+        coverMessage = ["type": "cover", "id": String(covers), "artwork": "data:image/jpeg;base64," + data.base64EncodedString()]
+        send(coverMessage!)
     }
 
     /// Finds a song's artwork, album and artist in the catalog, the public iTunes Search API, by its store ID.
@@ -326,12 +338,13 @@ final class Bridge: ObservableObject {
             for (name, field) in [("albumId", "collectionId"), ("artistId", "artistId")] {
                 if let id = song[field] as? Int64, key == songKey { catalogIDs[name] = String(id) }
             }
+            // iTunes serves any size, named in the file name: this screen's size here, the largest for the remotes,
+            // which load it from Apple themselves
             if cover == nil, let small = song["artworkUrl100"] as? String,
-               // iTunes serves any size, named in the file name
-               let large = URL(string: small.replacingOccurrences(of: "100x100bb", with: "300x300bb")),
-               let image = (try? await URLSession.shared.data(from: large).0).flatMap(UIImage.init(data:)),
+               let screen = URL(string: small.replacingOccurrences(of: "100x100bb", with: "1000x1000bb")),
+               let image = (try? await URLSession.shared.data(from: screen).0).flatMap(UIImage.init(data:)),
                key == songKey { // the song may have changed meanwhile
-                setCover(image)
+                setCover(image, url: small.replacingOccurrences(of: "100x100bb", with: "3000x3000bb"))
             }
             if key == songKey { sendState() }
         }

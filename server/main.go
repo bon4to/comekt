@@ -457,7 +457,11 @@ func songsBy(results []result, artist int64, n int) []song {
 // replayed lists the phone messages a remote that connects later still needs: they describe the phone as it is
 // now. Answers to one remote's request (a page of a list, an artwork) and errors are relayed but not kept, so a
 // late remote never receives half a list or an answer it didn't ask for.
-var replayed = map[string]bool{"state": true, "playlists": true}
+var replayed = map[string]bool{"state": true, "playlists": true, "cover": true}
+
+// The phone sends the song's cover whole, once per song, which can take several megabytes; it sends long lists in
+// pages far below this. A remote sends only commands.
+const phoneReadLimit, remoteReadLimit = 16 << 20, 1 << 20
 
 // hub links one phone to any number of web remotes.
 type hub struct {
@@ -472,10 +476,13 @@ func (h *hub) serve(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	c.SetReadLimit(1 << 20) // state messages carry artwork; the phone sends long lists in pages below this
 	ctx := r.Context()
 
 	isPhone := r.URL.Query().Get("role") == "phone"
+	c.SetReadLimit(remoteReadLimit)
+	if isPhone {
+		c.SetReadLimit(phoneReadLimit)
+	}
 	h.mu.Lock()
 	if isPhone {
 		if h.phone != nil {
