@@ -19,7 +19,7 @@ While working on the web remote, keep the server running and use `cd web && npm 
 
 Without a web build the server still compiles and runs; its page then says how to build the remote.
 
-iPhone app: `cd ios && xcodegen generate && open Comekt.xcodeproj`, set your own team and bundle ID, run on a real iPhone. The Xcode project is generated from `ios/project.yml`, so change settings there.
+iPhone app: `brew install xcodegen`, then `cd ios && xcodegen generate && open Comekt.xcodeproj`, set your own team and bundle ID, run on a real iPhone. With a free Apple ID it stops opening after 7 days; run it again to renew it. The Xcode project is generated from `ios/project.yml`, so change settings there.
 
 ## Checks
 
@@ -32,9 +32,8 @@ cd server && gofmt -l . && golangci-lint run ./... && go test -race ./...
 # web remote
 cd web && npm ci && npm run lint && npm run typecheck && npm test && npm run build
 
-# iPhone app (compiles without signing; behaviour needs a real device)
-cd ios && xcodegen generate && xcodebuild build -project Comekt.xcodeproj -scheme Comekt \
-  -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
+# iPhone app (builds the unsigned ios/build/Comekt.ipa; behaviour needs a real device)
+ios/ipa.sh
 
 # workflows
 actionlint
@@ -66,7 +65,7 @@ Every merge of `develop` into `main` is a release. Nobody tags by hand.
 
 1. Open a pull request from `develop` into `main` titled `chore: release`.
 2. Merge it with a merge commit, the only method `main` allows.
-3. The Release workflow takes over: it computes the version from the commits since the last tag, tags `vX.Y.Z`, writes the release notes, attaches the server binaries, and pushes the image to `ghcr.io/bon4to/comekt`.
+3. The Release workflow takes over: it computes the version from the commits since the last tag, tags `vX.Y.Z`, writes the release notes, attaches the server binaries and the unsigned iPhone app (`Comekt.ipa`), and pushes the image to `ghcr.io/bon4to/comekt`.
 
 Versions follow [Semantic Versioning](https://semver.org): `fix` bumps the patch, `feat` the minor. While the version is 0.x a breaking change also bumps the minor. Release notes are built from commit messages (`cliff.toml`), so a clear PR title is the changelog entry.
 
