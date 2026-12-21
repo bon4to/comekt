@@ -1,0 +1,6 @@
+# The image needs only the server and the web remote's source.
+*
+!server
+!web
+web/node_modules
+server/web/index.html

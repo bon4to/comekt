@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Comect</string>
+	<string>Comekt</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -26,9 +26,11 @@
 		<true/>
 	</dict>
 	<key>NSAppleMusicUsageDescription</key>
-	<string>Comect controls the Music app for your web remote.</string>
+	<string>Comekt controls the Music app for your web remote.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Comekt scans the pairing QR code shown by your server.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Comect reaches your self-hosted server on this network.</string>
+	<string>Comekt reaches your self-hosted server on this network.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

@@ -34,7 +34,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Comect version
+      label: Comekt version
       description: Release tag or commit, for both the server and the iPhone app if they differ.
       placeholder: v0.1.0
     validations:

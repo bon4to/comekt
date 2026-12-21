@@ -1,0 +1,359 @@
+/* One rule settles Glisse vs Tailwind: cascade layers, lowest first. Glisse's stylesheet sits above Tailwind's base,
+   so it still beats preflight, and below the utilities, so a utility class on a Glisse component wins. Unlayered,
+   as Glisse injects it by default, it would beat every utility (see the placeholder in index.html). */
+@layer theme, base, glisse, components, utilities;
+@import "glisse/styles.css" layer(glisse);
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Glisse and shadcn share one switch: data-theme on <html>. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+/* The two variants shadcn's Tooltip uses, copied from shadcn/tailwind.css so the CLI package isn't a dependency. */
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+
+@theme inline {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-sans);
+  --color-brand: var(--brand-text);
+  --color-sidebar: var(--sidebar);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+/* The one accent: Apple Music red. #E0223E fills (white on it is 4.7:1); --brand-text is every red icon and text,
+   #FF6B6F on dark as sampled from the Music app's sidebar. Glisse sets its blue on every [data-theme] element, as the
+   full screen player is, so the red is set there too, not only on :root. */
+:root,
+[data-theme] {
+  --lg-fill: #e0223e;
+  --lg-on: #e0223e;
+  --lg-destructive: #e0223e;
+}
+
+:root {
+  --lg-sidebar-icon: var(--brand-text);
+  --lg-sidebar-width: 236px;
+
+  /* Warm greys, as the Music app on macOS. */
+  --background: #fcfbfa;
+  --sidebar: #efece9;
+  --foreground: #1d1b1a;
+  --brand-text: #d01f3a;
+  --tip: #f7f6f5;
+  --tip-edge: rgb(0 0 0 / 0.12);
+  --card: #ffffff;
+  --card-foreground: #1d1b1a;
+  --popover: #ffffff;
+  --popover-foreground: #1d1b1a;
+  --primary: #e0223e;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e6e3;
+  --secondary-foreground: #1d1b1a;
+  --muted: rgb(40 30 20 / 0.06);
+  --muted-foreground: rgb(60 54 48 / 0.66);
+  --accent: rgb(40 30 20 / 0.05);
+  --accent-foreground: #1d1b1a;
+  --destructive: #e0223e;
+  --border: rgb(40 30 20 / 0.09);
+  --input: rgb(40 30 20 / 0.12);
+  --ring: rgb(224 34 62 / 0.5);
+  --radius: 0.625rem;
+}
+
+[data-theme="dark"] {
+  --background: #22201f;
+  --sidebar: #2c2927;
+  --foreground: #f3f0ed;
+  --brand-text: #ff6b6f;
+  --lg-sidebar-icon: var(--brand-text);
+  --tip: #353230;
+  --tip-edge: rgb(255 255 255 / 0.12);
+  --card: #2a2725;
+  --card-foreground: #f3f0ed;
+  --popover: #302c2a;
+  --popover-foreground: #f3f0ed;
+  --secondary: #34302e;
+  --secondary-foreground: #f3f0ed;
+  --muted: rgb(255 245 235 / 0.08);
+  --muted-foreground: rgb(240 232 224 / 0.58);
+  --accent: rgb(255 245 235 / 0.07);
+  --accent-foreground: #f3f0ed;
+  --border: rgb(255 245 235 / 0.09);
+  --input: rgb(255 245 235 / 0.14);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans antialiased;
+  }
+  body {
+    @apply bg-background text-foreground;
+    overflow: hidden;
+  }
+}
+
+/* The playing song's bars (Meter in ui.tsx). */
+@theme {
+  --animate-meter: meter 560ms ease-in-out infinite alternate;
+  @keyframes meter {
+    from { transform: scaleY(0.55); }
+    to { transform: scaleY(1.85); }
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* A small slider, as the Music app's volume: a thin rail in Glisse's colours and a little white pill. The input sets
+   --value, how far the fill goes. */
+@layer components {
+  .range {
+    --range-fill: color-mix(in srgb, currentColor 70%, transparent);
+    /* inline, it sits on the text baseline, above the middle of its row */
+    display: block;
+    height: 20px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--range-fill) var(--value), var(--lg-rail) var(--value));
+  }
+  .range::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--lg-rail);
+  }
+  .range::-moz-range-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--range-fill);
+  }
+  .range::-webkit-slider-thumb {
+    width: 20px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.3), inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
+    appearance: none;
+  }
+  .range::-moz-range-thumb {
+    width: 20px;
+    height: 14px;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.3), inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  }
+  .range:focus-visible {
+    outline: none;
+  }
+  .range:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .range:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .range:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+}
+
+/* Toasts: shadcn's Sonner, frosted to sit with the glass around it. */
+.cn-toast {
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+}
+
+/* Column headings of a song table, split by hairlines as in the Music app. */
+.col-head { position: relative; }
+.col-head + .col-head::before {
+  content: "";
+  position: absolute;
+  inset-block: 3px;
+  left: -6px;
+  width: 1px;
+  background: var(--border);
+}
+
+/* The sidebar's rows are 16% over Glisse's: 15px labels and 21px icons, as the Music app's sidebar reads. Hidden, it
+   keeps a rail of those icons, wide enough for the logo with the open sidebar's 10px edges, so the logo and the icons
+   stay where they are while it narrows. */
+.lg-sidebar { --lg-sidebar-width-icon: 60px; }
+.lg-sidebar-menu-button { gap: 9px; min-height: 35px; padding: 5px 9px; font-size: 15px; }
+.lg-sidebar-menu-button > svg { width: 21px; height: 21px; }
+.lg-sidebar[data-state=collapsed][data-collapsible=icon] :is(.lg-sidebar-header, .lg-sidebar-footer, .lg-sidebar-content) { padding-inline: 10px; }
+.lg-sidebar[data-state=collapsed][data-collapsible=icon] .lg-sidebar-menu-button { width: 40px; padding-inline: 9px; }
+/* Glisse cuts the labels off as the panel narrows, so they linger until it passes them. They fade at once instead, and
+   come back once the panel has opened most of the way. */
+.lg-sidebar-menu-button > span:last-child { transition: opacity 0.15s 0.1s; }
+.lg-sidebar[data-state=collapsed][data-collapsible=icon] .lg-sidebar-menu-button > span:last-child { opacity: 0; transition: opacity 0.08s; }
+
+/* Collapsing and expanding: only the sidebar moves. Glisse eases the page's width too, which lays the whole page out
+   again on every frame; the page takes its new width at once and the sidebar slides over it. */
+.lg-sidebar-wrapper,
+.lg-sidebar {
+  --lg-sidebar-open: 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lg-sidebar-close: 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lg-sidebar-wrapper > .lg-sidebar-inset { transition: none; }
+/* the group labels and the playlists fold away, so the icons left rise together; they come back down on expanding */
+.lg-sidebar[data-state=collapsed][data-collapsible=icon] .lg-sidebar-group-label { height: 0; }
+.lg-sidebar-content { transition: gap var(--lg-sidebar-ease), padding var(--lg-sidebar-ease); }
+.lg-sidebar[data-state=collapsed][data-collapsible=icon] .lg-sidebar-content { gap: 2px; }
+.sidebar-fold {
+  height: 35px;
+  overflow: hidden;
+  transition: height var(--lg-sidebar-ease), opacity 0.2s, visibility 0s;
+}
+.lg-sidebar[data-state=collapsed] .sidebar-fold {
+  height: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: height var(--lg-sidebar-ease), opacity 0.15s, visibility 0s linear 0.25s;
+}
+
+/* Menus highlight the item under the pointer in the accent, with a white label, as macOS menus do. */
+.lg-menu-card,
+.lg-combobox-card { --lg-highlight: var(--lg-fill); }
+.lg-menu-item:is(:hover, :focus-visible):not(:disabled),
+.lg-combobox-option[data-active] { color: #fff; }
+
+/* Glisse draws every button's icon at 20px, the size for its 40px buttons. A small button's icon sits near its label's
+   size, as in macOS. */
+.lg-button[data-size="sm"] > svg { width: 15px; height: 15px; }
+
+/* shortcut: Glisse 1.0.2 readies a toolbar group's press by putting an inert copy of the group inside it for a moment.
+   A lone button (Back) then stops being :only-child, loses the rule that makes it fill the glass, and the group
+   widens for about 350 ms. This applies that rule while the copy is there; drop it once Glisse leaves :only-child be. */
+.lg-toolbar-item:first-child:has(+ [inert]:last-child) {
+  height: 36px;
+  margin-inline: -4px;
+  border-radius: 18px;
+}
+
+/* A song row's hover actions: plain icons, as in the Music app, not glass circles. */
+.row-actions .lg-button {
+  --lg-control-size: 24px;
+  width: 24px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--muted-foreground);
+  transition: color 120ms ease, background-color 120ms ease;
+}
+.row-actions .lg-button::after { display: none; }
+.row-actions .lg-button:hover,
+.row-actions .lg-button[aria-expanded="true"] {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.row-actions .lg-button > svg { width: 16px; height: 16px; }
+
+/* Scrolling, everywhere. Measured with a Chrome trace while wheel-scrolling a long list, three things were redone on
+   every frame; data-scrolling and .scrolling are set by lib/scrolling.ts while something moves.
+   1. Rows passing under a still pointer turned hover on and off, re-rendering each row's actions. Nothing inside
+      what scrolls takes the pointer until it stops; the scroller itself still does, so the wheel keeps reaching it. */
+[data-scrolling] > * { pointer-events: none; }
+/* 2. In Chromium, Glisse softens a scroll view's edges with an SVG blur over the whole view, redrawn each frame.
+      Its mask fade stays, so rows still fade out under the toolbar and the player. */
+.lg-scroll[data-soften="filter"] { filter: none !important; }
+/* 3. Glass bends what's under it with an SVG filter, redrawn each frame while rows move beneath. While something
+      scrolls it frosts instead, as Glisse's glass does outside Chromium, and bends again once it stops. */
+.scrolling .lg-glass { --lg-filter: var(--lg-finish) !important; }
+/* 4. Glisse hides a scroll view's own scrollbar and keeps a stand-in beside it in step from JS, both ways. Under
+      Firefox's async scrolling the view reports a stale position, so the stand-in wrote it back mid-scroll, cutting
+      each wheel gesture short (in Zen, 60 wheel ticks went 2000px instead of 2972px). The view keeps its own
+      scrollbar instead; thin, so Chromium takes it over the hiding ::-webkit-scrollbar rule. */
+.lg-scroll > .lg-scroller { display: none !important; }
+.lg-scroll[data-soften] > :first-child { scrollbar-width: thin; margin-inline-end: 0; }
+
+/* An artist's picture fades into the page under its header: shaded from 30% down the header at rest to the page's
+   colour by its foot, and blurred along the foot's last 10px. As the page scrolls, --p goes from 0 to 1 (shade in
+   views.tsx) and both layers' top edges climb, the blur catching the shade up, so they rise over the picture faster
+   than the page. Their gradients stay fixed and only the edges move, which every browser takes; the shade is drawn
+   over the blur, behind the header's text. */
+.hero-fade {
+  --p: 0;
+  position: relative;
+}
+.hero-fade::before,
+.hero-fade::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero-fade::before {
+  top: calc((100% - 10px) * (1 - var(--p)) - 30% * var(--p));
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  mask-image: linear-gradient(to bottom, transparent, #000 60%);
+}
+.hero-fade::after {
+  top: calc(30% - 60% * var(--p));
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in oklab, var(--background) 8%, transparent) 21%,
+    color-mix(in oklab, var(--background) 25%, transparent) 40%,
+    color-mix(in oklab, var(--background) 52%, transparent) 60%,
+    color-mix(in oklab, var(--background) 80%, transparent) 80%,
+    var(--background)
+  );
+}
+
+/* Tailwind 4's base, and Glisse after it, give buttons the arrow; a web remote's buttons take the hand. Unlayered, so
+   it beats both. */
+:where(button:not(:disabled), [role='button']:not([aria-disabled='true'])) { cursor: pointer; }
+
+/* The page runs beneath the sidebar, which frosts it and takes on its colours, as the Music app's does. */
+.lg-sidebar-wrapper > .lg-sidebar-inset { border-inline-start-width: 0; }
+.lg-sidebar-panel { backdrop-filter: blur(20px) saturate(1.8); }

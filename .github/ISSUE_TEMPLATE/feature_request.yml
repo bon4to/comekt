@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest something Comect should do
+description: Suggest something Comekt should do
 labels: [enhancement]
 body:
   - type: textarea
@@ -22,5 +22,5 @@ body:
   - type: markdown
     attributes:
       value: |
-        Good to know before asking: Comect controls the iPhone's Music app without the paid Apple Developer Program.
+        Good to know before asking: Comekt controls the iPhone's Music app without the paid Apple Developer Program.
         That rules out anything needing the Apple Music API, and iOS does not let an app read the Music app's Up Next list.

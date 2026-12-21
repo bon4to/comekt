@@ -1,0 +1,4 @@
+# The web remote's build output (npm run build in web/). Only this file is
+# committed, so go:embed finds the folder on a fresh clone.
+*
+!.gitignore

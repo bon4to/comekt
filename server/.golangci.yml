@@ -2,8 +2,9 @@ version: "2"
 linters:
   settings:
     errcheck:
-      # closing a finished response body or a WebSocket that is already going away has no useful error
+      # closing a finished response body, a probe socket or a WebSocket that is already going away has no useful error
       exclude-functions:
         - (io.Closer).Close
+        - (net.Conn).Close
         - (*github.com/coder/websocket.Conn).Close
         - (*github.com/coder/websocket.Conn).CloseNow

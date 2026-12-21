@@ -5,16 +5,21 @@
 | Path | What |
 |---|---|
 | `server/` | Go relay. Serves the web remote and proxies search. |
-| `server/web/` | Web remote: plain HTML, CSS and JS, embedded into the server binary. No build step. |
+| `web/` | Web remote: React, Glisse and shadcn/ui, built by Vite into one `server/web/index.html` that the server embeds. |
 | `ios/` | iPhone app (SwiftUI) that drives the Music app. |
 
 ## Run it
 
 ```sh
-cd server && CONNECT_TOKEN=dev go run .      # http://localhost:8080, token "dev"
+cd web && npm ci && npm run build            # the web remote, into server/web/ (Node 20.19+ or 22.12+)
+cd server && COMEKT_TOKEN=dev go run .      # http://localhost:8080, token "dev"
 ```
 
-iPhone app: `cd ios && xcodegen generate && open Connect.xcodeproj`, set your own team and bundle ID, run on a real iPhone. The Xcode project is generated from `ios/project.yml`, so change settings there.
+While working on the web remote, keep the server running and use `cd web && npm run dev`: http://localhost:5173 reloads on save and proxies the API and WebSocket to the server. Open it once as `http://localhost:5173/#token=dev`.
+
+Without a web build the server still compiles and runs; its page then says how to build the remote.
+
+iPhone app: `cd ios && xcodegen generate && open Comekt.xcodeproj`, set your own team and bundle ID, run on a real iPhone. The Xcode project is generated from `ios/project.yml`, so change settings there.
 
 ## Checks
 
@@ -25,10 +30,10 @@ CI runs these on every pull request. Run the ones for the part you touched befor
 cd server && gofmt -l . && golangci-lint run ./... && go test -race ./...
 
 # web remote
-npx @biomejs/biome@2.6.11 lint server/web
+cd web && npm ci && npm run lint && npm run typecheck && npm test && npm run build
 
 # iPhone app (compiles without signing; behaviour needs a real device)
-cd ios && xcodegen generate && xcodebuild build -project Connect.xcodeproj -scheme Connect \
+cd ios && xcodegen generate && xcodebuild build -project Comekt.xcodeproj -scheme Comekt \
   -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
 
 # workflows
@@ -61,12 +66,12 @@ Every merge of `develop` into `main` is a release. Nobody tags by hand.
 
 1. Open a pull request from `develop` into `main` titled `chore: release`.
 2. Merge it with a merge commit, the only method `main` allows.
-3. The Release workflow takes over: it computes the version from the commits since the last tag, tags `vX.Y.Z`, writes the release notes, attaches the server binaries, and pushes the image to `ghcr.io/bon4to/comect`.
+3. The Release workflow takes over: it computes the version from the commits since the last tag, tags `vX.Y.Z`, writes the release notes, attaches the server binaries, and pushes the image to `ghcr.io/bon4to/comekt`.
 
 Versions follow [Semantic Versioning](https://semver.org): `fix` bumps the patch, `feat` the minor. While the version is 0.x a breaking change also bumps the minor. Release notes are built from commit messages (`cliff.toml`), so a clear PR title is the changelog entry.
 
 ## Scope
 
-Comect is small on purpose: the server depends on the Go standard library plus one WebSocket package, and the web remote has no framework or build step. A new dependency needs a reason in the pull request.
+Comekt is small on purpose: the server depends on the Go standard library plus one WebSocket package, and the web remote on React, Glisse and a few shadcn/ui pieces, built by Vite. A new dependency needs a reason in the pull request.
 
 It works without the paid Apple Developer Program, so features that need the Apple Music API are out of scope for now.

@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/bon4to/comect/security/advisories/new
+    url: https://github.com/bon4to/comekt/security/advisories/new
     about: Report it privately. Please do not open a public issue.

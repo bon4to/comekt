@@ -7,127 +7,147 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		43B8CC12D4532471526C886B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 677D6A279DDF1F5597C86869 /* Assets.xcassets */; };
-		8E30DFB34B749421E79F5C8F /* ConnectApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E66BF082FA25539851FA057B /* ConnectApp.swift */; };
-		97782ABB190301125FE0A7F4 /* Bridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 274DB57DCB600AA6018296BB /* Bridge.swift */; };
+		0D78C7D931D1DC8F2DA32DF3 /* QRScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4082936BE7D08FFA3AB5DA4E /* QRScanner.swift */; };
+		23B3AC14844F891014928EFA /* Favorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C2B06CDCEF2D59804843412 /* Favorites.swift */; };
+		2F69E94A06169CE1E99FA6DF /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B4BCC57D2207D4B29D48791 /* Library.swift */; };
+		6009E571479950D03CE42AF0 /* NowPlayingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2101704E8DF6D3FE3553938 /* NowPlayingView.swift */; };
+		7389D4510BD4B1A2B4950716 /* AboutSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F15CBE553A7646214B5B393F /* AboutSheet.swift */; };
+		B1373476570C10117849F90D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 810C5E04A89E9112BCBCA8A0 /* Assets.xcassets */; };
+		C2DCB07DE2F60C81FBDA2997 /* Bridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8B8D19D9CCFB7A54C3E6D3 /* Bridge.swift */; };
+		EE08BD850799D515578A9A2A /* ComektApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E8EFBC09462B0AF48B795C5 /* ComektApp.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		274DB57DCB600AA6018296BB /* Bridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bridge.swift; sourceTree = "<group>"; };
-		677D6A279DDF1F5597C86869 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		6C974549391B2CE1125AA94E /* Connect.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Connect.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		AF8A9269A43BD2975D7D4708 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		E66BF082FA25539851FA057B /* ConnectApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectApp.swift; sourceTree = "<group>"; };
+		1E8EFBC09462B0AF48B795C5 /* ComektApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComektApp.swift; sourceTree = "<group>"; };
+		3C8B8D19D9CCFB7A54C3E6D3 /* Bridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bridge.swift; sourceTree = "<group>"; };
+		4082936BE7D08FFA3AB5DA4E /* QRScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScanner.swift; sourceTree = "<group>"; };
+		6C2B06CDCEF2D59804843412 /* Favorites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Favorites.swift; sourceTree = "<group>"; };
+		810C5E04A89E9112BCBCA8A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9A761119B837EC91A56496D3 /* Comekt.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Comekt.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9B4BCC57D2207D4B29D48791 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		B2101704E8DF6D3FE3553938 /* NowPlayingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingView.swift; sourceTree = "<group>"; };
+		B536DAEACA8DC153E4038422 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		F15CBE553A7646214B5B393F /* AboutSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
-		2F85DE395A468B6531F774EB = {
+		154CFAF0B3693132D974E9BA = {
 			isa = PBXGroup;
 			children = (
-				CB61B87C08C47C9B24E273DF /* Connect */,
-				ADE518051217928D2371E59F /* Products */,
+				D84181D58B60E2668BC1E0E1 /* Comekt */,
+				3203B46F75B64EF31241F8DD /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		ADE518051217928D2371E59F /* Products */ = {
+		3203B46F75B64EF31241F8DD /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				6C974549391B2CE1125AA94E /* Connect.app */,
+				9A761119B837EC91A56496D3 /* Comekt.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		CB61B87C08C47C9B24E273DF /* Connect */ = {
+		D84181D58B60E2668BC1E0E1 /* Comekt */ = {
 			isa = PBXGroup;
 			children = (
-				677D6A279DDF1F5597C86869 /* Assets.xcassets */,
-				274DB57DCB600AA6018296BB /* Bridge.swift */,
-				E66BF082FA25539851FA057B /* ConnectApp.swift */,
-				AF8A9269A43BD2975D7D4708 /* Info.plist */,
+				F15CBE553A7646214B5B393F /* AboutSheet.swift */,
+				810C5E04A89E9112BCBCA8A0 /* Assets.xcassets */,
+				3C8B8D19D9CCFB7A54C3E6D3 /* Bridge.swift */,
+				1E8EFBC09462B0AF48B795C5 /* ComektApp.swift */,
+				6C2B06CDCEF2D59804843412 /* Favorites.swift */,
+				B536DAEACA8DC153E4038422 /* Info.plist */,
+				9B4BCC57D2207D4B29D48791 /* Library.swift */,
+				B2101704E8DF6D3FE3553938 /* NowPlayingView.swift */,
+				4082936BE7D08FFA3AB5DA4E /* QRScanner.swift */,
 			);
-			path = Connect;
+			path = Comekt;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		5F5AE6900C7471468B81E326 /* Connect */ = {
+		76B51259F744511738921D00 /* Comekt */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0321F397FFB6738E4D73DB2C /* Build configuration list for PBXNativeTarget "Connect" */;
+			buildConfigurationList = 95DAA6E56CE26275D55D0EE1 /* Build configuration list for PBXNativeTarget "Comekt" */;
 			buildPhases = (
-				B0A98DCC41B86D94413BA492 /* Sources */,
-				B3E994829DA309ABD7FB4461 /* Resources */,
+				B4759C61621B6AA8945AB6E5 /* Sources */,
+				A81B2086C1635B94CACC6881 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			name = Connect;
+			name = Comekt;
 			packageProductDependencies = (
 			);
-			productName = Connect;
-			productReference = 6C974549391B2CE1125AA94E /* Connect.app */;
+			productName = Comekt;
+			productReference = 9A761119B837EC91A56496D3 /* Comekt.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		DFD56669B644CF05CA186BB2 /* Project object */ = {
+		AED8DFA8BDC31529F844942D /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					5F5AE6900C7471468B81E326 = {
+					76B51259F744511738921D00 = {
 						DevelopmentTeam = 8943MKQGBW;
 						ProvisioningStyle = Automatic;
 					};
 				};
 			};
-			buildConfigurationList = 52FCD578F6731027631467A9 /* Build configuration list for PBXProject "Connect" */;
+			buildConfigurationList = 7ACBE999F206E9A322D920D8 /* Build configuration list for PBXProject "Comekt" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
 				en,
 			);
-			mainGroup = 2F85DE395A468B6531F774EB;
+			mainGroup = 154CFAF0B3693132D974E9BA;
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
-			productRefGroup = ADE518051217928D2371E59F /* Products */;
+			productRefGroup = 3203B46F75B64EF31241F8DD /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				5F5AE6900C7471468B81E326 /* Connect */,
+				76B51259F744511738921D00 /* Comekt */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		B3E994829DA309ABD7FB4461 /* Resources */ = {
+		A81B2086C1635B94CACC6881 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				43B8CC12D4532471526C886B /* Assets.xcassets in Resources */,
+				B1373476570C10117849F90D /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		B0A98DCC41B86D94413BA492 /* Sources */ = {
+		B4759C61621B6AA8945AB6E5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				97782ABB190301125FE0A7F4 /* Bridge.swift in Sources */,
-				8E30DFB34B749421E79F5C8F /* ConnectApp.swift in Sources */,
+				7389D4510BD4B1A2B4950716 /* AboutSheet.swift in Sources */,
+				C2DCB07DE2F60C81FBDA2997 /* Bridge.swift in Sources */,
+				EE08BD850799D515578A9A2A /* ComektApp.swift in Sources */,
+				23B3AC14844F891014928EFA /* Favorites.swift in Sources */,
+				2F69E94A06169CE1E99FA6DF /* Library.swift in Sources */,
+				6009E571479950D03CE42AF0 /* NowPlayingView.swift in Sources */,
+				0D78C7D931D1DC8F2DA32DF3 /* QRScanner.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		85E69D67393DEB5A0F5144C4 /* Release */ = {
+		253BEEEEDD48DC145E53EDDA /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -135,41 +155,20 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 8943MKQGBW;
-				INFOPLIST_FILE = Connect/Info.plist;
+				INFOPLIST_FILE = Comekt/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.bon4to.comect;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bon4to.comekt;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
-		92DCCE25AC1DF99C8AC72934 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 8943MKQGBW;
-				INFOPLIST_FILE = Connect/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.bon4to.comect;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		BBEA1D9FA1CC10F90ED4F4B4 /* Debug */ = {
+		6F150F294FC247D8D995C035 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -232,7 +231,7 @@
 			};
 			name = Debug;
 		};
-		D9CDDE21C9518DD701AC5606 /* Release */ = {
+		C0E3890C69DAB4386A683209 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -288,28 +287,49 @@
 			};
 			name = Release;
 		};
+		D8B7207307CBB5B94FB3C902 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8943MKQGBW;
+				INFOPLIST_FILE = Comekt/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bon4to.comekt;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		0321F397FFB6738E4D73DB2C /* Build configuration list for PBXNativeTarget "Connect" */ = {
+		7ACBE999F206E9A322D920D8 /* Build configuration list for PBXProject "Comekt" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				92DCCE25AC1DF99C8AC72934 /* Debug */,
-				85E69D67393DEB5A0F5144C4 /* Release */,
+				6F150F294FC247D8D995C035 /* Debug */,
+				C0E3890C69DAB4386A683209 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		52FCD578F6731027631467A9 /* Build configuration list for PBXProject "Connect" */ = {
+		95DAA6E56CE26275D55D0EE1 /* Build configuration list for PBXNativeTarget "Comekt" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BBEA1D9FA1CC10F90ED4F4B4 /* Debug */,
-				D9CDDE21C9518DD701AC5606 /* Release */,
+				D8B7207307CBB5B94FB3C902 /* Debug */,
+				253BEEEEDD48DC145E53EDDA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = DFD56669B644CF05CA186BB2 /* Project object */;
+	rootObject = AED8DFA8BDC31529F844942D /* Project object */;
 }

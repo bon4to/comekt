@@ -1,9 +1,11 @@
 services:
   connect:
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     ports:
       - "8080:8080"
     environment:
-      CONNECT_TOKEN: ${CONNECT_TOKEN:?set CONNECT_TOKEN, e.g. openssl rand -hex 24}
-      CONNECT_COUNTRY: ${CONNECT_COUNTRY:-us}
+      COMEKT_TOKEN: ${COMEKT_TOKEN:?set COMEKT_TOKEN, e.g. openssl rand -hex 24}
+      COMEKT_COUNTRY: ${COMEKT_COUNTRY:-us}
     restart: unless-stopped

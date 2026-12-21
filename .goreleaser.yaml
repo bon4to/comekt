@@ -2,16 +2,19 @@
 # Release notes come from git-cliff through --release-notes. Leave the changelog step enabled:
 # it is the step that loads that file, and disabling it publishes an empty release body.
 version: 2
-project_name: comect
+project_name: comekt
 
 before:
   hooks:
+    # the web remote, which the binaries embed
+    - npm ci --prefix web
+    - npm run build --prefix web
     - go -C server test ./...
 
 builds:
-  - id: comect
+  - id: comekt
     dir: server
-    binary: comect
+    binary: comekt
     env:
       - CGO_ENABLED=0
     goos: [linux, darwin, windows]
