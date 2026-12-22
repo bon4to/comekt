@@ -35,3 +35,10 @@ archives:
 
 checksum:
   name_template: checksums.txt
+  extra_files:
+    - glob: ios/build/Comekt.ipa
+
+release:
+  # the unsigned iPhone app, built by the release workflow's ios job (ios/ipa.sh)
+  extra_files:
+    - glob: ios/build/Comekt.ipa
