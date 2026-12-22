@@ -132,6 +132,10 @@ Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md
 
 The token is the only credential, and on your home network traffic is plain HTTP. Use HTTPS beyond it. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
+## Support
+
+Comekt is free. If it's useful to you, you can [buy me a coffee](https://buymeacoffee.com/bon4to).
+
 ## License
 
 [MIT](LICENSE)
