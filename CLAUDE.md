@@ -31,6 +31,7 @@ The code is the source of truth; these are the two ends to keep in sync.
 ## Gotchas
 
 - `ios/Comekt.xcodeproj` is generated. Change `ios/project.yml`, then run `xcodegen generate` in `ios/`; edits made in Xcode's settings UI disappear on the next generate.
+- Each release attaches `Comekt.ipa`, built unsigned by `ios/ipa.sh` (CI runs it too). People install it with a sideloading tool that signs it with their own free Apple ID, so nothing may need a paid entitlement.
 - iOS behaviour is only verifiable on a real iPhone. An unsigned `xcodebuild` proves it compiles; report device behaviour as unverified until the user has tried it.
 - Favorites (the star) use MediaPlayer's private favorite request in `ios/Comekt/Favorites.swift`, because the public API has none on a free Apple ID. Re-test it on a device after major iOS updates.
 - Volume is set through the slider inside a hidden `MPVolumeView` in `Bridge`, because iOS has no API that sets the system volume (#18). Re-test it, with the phone locked, after major iOS updates.
