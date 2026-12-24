@@ -156,6 +156,9 @@ jobs:
     needs: [changes, server, web, docker, ios, workflows]
     runs-on: ubuntu-latest
     steps:
+      # always(): without it the step inherits success(), which is false once a job is cancelled
       - name: Fail if any job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+        if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+        run: |
+          echo "results: ${{ join(needs.*.result, ', ') }}"
+          exit 1
