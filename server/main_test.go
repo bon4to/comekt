@@ -357,3 +357,95 @@ func TestCatalog(t *testing.T) {
 		t.Fatalf("lookup of an unknown ID: want 404, got %d", code)
 	}
 }
+
+// TestSearchMissedSongs checks that a search adds the songs of an artist iTunes listed without them, or of the artist a
+// query that finds nothing starts with, and that other searches make one call (#1).
+func TestSearchMissedSongs(t *testing.T) {
+	var mu sync.Mutex
+	var calls []string
+	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		calls = append(calls, r.URL.Path+"?"+r.URL.RawQuery)
+		mu.Unlock()
+		q := r.URL.Query()
+		switch {
+		case q.Get("term") == "gdzie jest bialy wegorz":
+			// a cover, and Cypis listed with none of his songs
+			_, _ = w.Write([]byte(`{"results":[
+				{"wrapperType":"track","artistId":1578855465,"trackId":1,"artistName":"maromaro1337","trackName":"Gdzie Jest Biały Węgorz? (Zejście)"},
+				{"wrapperType":"artist","artistId":1578855465,"artistName":"maromaro1337"},
+				{"wrapperType":"artist","artistId":1293307196,"artistName":"Cypis"}]}`))
+		case q.Get("term") == "queen":
+			// an artist named like the query, without songs: listed for its name, not looked up
+			_, _ = w.Write([]byte(`{"results":[
+				{"wrapperType":"track","artistId":3296287,"trackId":2,"artistName":"Queen","trackName":"Bohemian Rhapsody"},
+				{"wrapperType":"artist","artistId":3296287,"artistName":"Queen"},
+				{"wrapperType":"artist","artistId":4,"artistName":"Queen Latifah"}]}`))
+		case q.Get("term") == "cypis" && q.Get("entity") == "musicArtist":
+			// the artist the query starts with wins over iTunes' first
+			_, _ = w.Write([]byte(`{"results":[
+				{"wrapperType":"artist","artistId":5,"artistName":"Cypisek"},
+				{"wrapperType":"artist","artistId":1293307196,"artistName":"Cypis"}]}`))
+		case q.Get("id") == "1293307196":
+			// the lookup: the artist, its songs, and a song credited to another artist
+			_, _ = w.Write([]byte(`{"results":[
+				{"wrapperType":"artist","artistId":1293307196,"artistName":"Cypis"},
+				{"wrapperType":"track","artistId":1293307196,"trackId":1887537751,"artistName":"Cypis","trackName":"Gdzie Jest Biały Węgorz (Zejście)"},
+				{"wrapperType":"track","artistId":1293307196,"trackId":3,"artistName":"Cypis","trackName":"Jeszcze Nie Idziemy Spać"},
+				{"wrapperType":"track","artistId":6,"trackId":7,"artistName":"Kubix","trackName":"Nocy Król (feat. Cypis)"}]}`))
+		default:
+			_, _ = w.Write([]byte(`{"resultCount":0,"results":[]}`))
+		}
+	}))
+	defer stub.Close()
+	defer func(was string) { itunes = was }(itunes)
+	itunes = stub.URL
+	srv := httptest.NewServer(newServer("secret", "pl"))
+	defer srv.Close()
+
+	search := func(q string) ([]string, []string) {
+		mu.Lock()
+		calls = nil
+		mu.Unlock()
+		req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/search?q="+url.QueryEscape(q), nil)
+		req.Header.Set("Authorization", "Bearer secret")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var f found
+		if err := json.NewDecoder(res.Body).Decode(&f); err != nil {
+			t.Fatal(err)
+		}
+		ids := []string{}
+		for _, s := range f.Songs {
+			ids = append(ids, s.ID)
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		return ids, calls
+	}
+
+	ids, c := search("gdzie jest bialy wegorz")
+	if want := []string{"1887537751", "3", "1"}; !reflect.DeepEqual(ids, want) {
+		t.Fatalf("title search: songs %v, want %v (Cypis' own first, then the cover)", ids, want)
+	}
+	if len(c) != 2 || !strings.Contains(c[1], "id=1293307196") || !strings.Contains(c[1], "country=pl") {
+		t.Fatalf("title search should look Cypis up once, made %v", c)
+	}
+
+	ids, c = search("Cypis Węgorz")
+	if want := []string{"1887537751", "3"}; !reflect.DeepEqual(ids, want) {
+		t.Fatalf("artist and title word: songs %v, want %v", ids, want)
+	}
+	if len(c) != 3 || !strings.Contains(c[1], "entity=musicArtist") || !strings.Contains(c[1]+"&", "term=cypis&") || !strings.Contains(c[2], "id=1293307196") {
+		t.Fatalf("artist and title word should search the artist by its first word, then look it up, made %v", c)
+	}
+
+	for _, q := range []string{"queen", "nothing"} {
+		if _, c := search(q); len(c) != 1 {
+			t.Fatalf("%q should make one call, made %v", q, c)
+		}
+	}
+}

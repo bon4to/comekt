@@ -97,7 +97,7 @@ Delete that file and restart to unpair every device.
 |---|---|---|
 | `COMEKT_TOKEN` | generated | Shared secret for the phone and browsers. When set, no token file is saved and no pairing link is printed. |
 | `COMEKT_ADDR` | `:8080` | Listen address |
-| `COMEKT_COUNTRY` | `us` | Apple Music storefront used for search |
+| `COMEKT_COUNTRY` | `us` | Apple Music storefront for search and catalog pages, as a two-letter country code (`pl`, `gb`). Set it to your Apple Music account's country: some songs exist in one storefront only. |
 
 ## How it works
 
