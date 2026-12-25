@@ -1,4 +1,4 @@
-import { Button, SegmentedControl, type MenuEntry } from 'glisse'
+import { Button, Dialog, SegmentedControl, Select, type MenuEntry } from 'glisse'
 import { ArrowDown, CircleAlert, House, ListEnd, ListMusic, MicVocal, Play, Search, SearchX, Shuffle, SquareStack, Star } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -9,6 +9,7 @@ import { playlistArt } from './lib/art'
 import { complete } from './lib/paged'
 import { image } from './lib/image'
 import { rank, type Kind } from './lib/rank'
+import { themes } from './lib/theme'
 import { coverOf, isFavorites, minSearch, request, sized, useApp, useLookup, useMedia, type Collection, type Song, type Store, type View } from './store'
 import { Cover, Empty, grid, Note, OfflineBanner, PageTitle, SkeletonGrid, SkeletonRows, SongCover, SongTable, Tile, Tip, useGrow } from './ui'
 
@@ -33,6 +34,7 @@ export function Page() {
     artists: <ArtistGrid />,
     queue: <QueueView />,
     device: <DeviceView />,
+    settings: <SettingsView />,
   }
   return (
     <>
@@ -858,6 +860,9 @@ function PhoneMock() {
   )
 }
 
+/** A row of a grouped list, as in macOS System Settings: the iPhone's pane and Settings. */
+const row = 'flex min-h-11 items-center justify-between gap-4 border-b border-border px-4 py-2 text-[13px] last:border-0'
+
 /** The iPhone's pane, laid out as a device's pane in macOS System Settings: the device, its facts, then pairing. */
 function DeviceView() {
   const app = useApp()
@@ -876,7 +881,6 @@ function DeviceView() {
               : c.playing
                 ? 'Playing in the Music app'
                 : 'Paused in the Music app'
-  const row = 'flex min-h-11 items-center justify-between gap-4 border-b border-border px-4 py-2 text-[13px] last:border-0'
   return (
     <div className="mx-auto grid max-w-xl grid-cols-1 gap-7 pt-4">
       <header className="flex flex-col items-center text-center">
@@ -918,6 +922,62 @@ function DeviceView() {
         <h2 className="mb-2 px-1 text-[13px] font-semibold">Pair a Device</h2>
         <Pairing />
       </section>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- Settings
+
+const appearances = [{ value: 'system', label: 'System' }, ...themes.map((t) => ({ value: t.id, label: t.name }))]
+
+function SettingsView() {
+  const app = useApp()
+  const [forgetting, setForgetting] = useState(false)
+  return (
+    <div className="mx-auto max-w-xl">
+      <PageTitle title="Settings" sub="Kept in this browser only" />
+      <div className="grid grid-cols-1 gap-7">
+        <section>
+          <h2 className="mb-2 px-1 text-[13px] font-semibold">Appearance</h2>
+          <div className="rounded-xl bg-foreground/[0.045]">
+            <div className={row}>
+              <span>Theme</span>
+              <Select aria-label="Theme" size="sm" items={appearances} value={app.appearance} onValueChange={app.setAppearance} />
+            </div>
+          </div>
+        </section>
+        <section>
+          <h2 className="mb-2 px-1 text-[13px] font-semibold">Privacy</h2>
+          <div className="rounded-xl bg-foreground/[0.045]">
+            <div className={row}>
+              <span>Recent searches</span>
+              <Button size="sm" disabled={!app.searches.length} onClick={app.clearSearches}>
+                Clear
+              </Button>
+            </div>
+            <div className={row}>
+              <span>Pairing with this server</span>
+              <Button size="sm" disabled={!app.token} onClick={() => setForgetting(true)}>
+                Forget…
+              </Button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <Dialog
+        open={forgetting}
+        onOpenChange={setForgetting}
+        title="Forget this browser’s pairing?"
+        description="Comekt will ask for the token again. Connect with the token the server printed, or a pairing link."
+        actions={
+          <>
+            <Button onClick={() => setForgetting(false)}>Cancel</Button>
+            <Button variant="filled" onClick={app.forget}>
+              Forget
+            </Button>
+          </>
+        }
+      />
     </div>
   )
 }

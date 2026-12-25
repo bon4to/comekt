@@ -1,6 +1,6 @@
 import type { Kind, Route, View } from '../store'
 
-const views: View[] = ['home', 'search', 'playlists', 'albums', 'artists', 'queue', 'device']
+const views: View[] = ['home', 'search', 'playlists', 'albums', 'artists', 'queue', 'device', 'settings']
 const kinds: Kind[] = ['playlist', 'album', 'artist']
 
 /** A page as a URL fragment, `#/view` or `#/view/kind/id`, so a reload opens it again. */

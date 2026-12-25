@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { hashOf, routeOf } from './route.ts'
 
 test('a page survives the trip through the URL', () => {
-  for (const r of [{ view: 'home' }, { view: 'search' }, { view: 'artists' }, { view: 'search', detail: { kind: 'artist', id: '136975' } }, { view: 'playlists', detail: { kind: 'playlist', id: '18446744073709550000' } }])
+  for (const r of [{ view: 'home' }, { view: 'search' }, { view: 'artists' }, { view: 'settings' }, { view: 'search', detail: { kind: 'artist', id: '136975' } }, { view: 'playlists', detail: { kind: 'playlist', id: '18446744073709550000' } }])
     assert.deepEqual(routeOf(hashOf(r)), r)
 })
 
