@@ -24,11 +24,12 @@ import {
   ToolbarTitle,
   type ToolbarEntry,
 } from 'glisse'
-import { Check, ChevronLeft, House, LayoutGrid, ListFilter, ListMusic, MicVocal, Search, Smartphone, SquareLibrary, SquareStack, SquareStar } from 'lucide-react'
+import { Check, ChevronLeft, House, LayoutGrid, ListFilter, ListMusic, MicVocal, Search, Settings, Smartphone, SquareLibrary, SquareStack, SquareStar } from 'lucide-react'
 import { createRef, useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Kbd } from '@/components/ui/kbd'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { themeOf } from '@/lib/theme'
 import { coverOf, isFavorites, StoreProvider, useApp, useMedia, type Route, type Sort, type Store, type View } from './store'
 import { Capsule, FullPlayer, MiniPlayer, mod, NowPlayingPanel, NowPlayingSheet } from './player'
 import { Logo, Resizer, useWidth } from './ui'
@@ -47,12 +48,16 @@ export default function App() {
 }
 
 function Shell() {
+  const app = useApp()
   const phone = useMedia('(max-width: 600px)')
-  const theme = useMedia('(prefers-color-scheme: dark)') ? 'dark' : 'light'
+  const theme = themeOf(app.appearance, useMedia('(prefers-color-scheme: dark)'))
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme
+    const html = document.documentElement
+    html.dataset.theme = theme.base
+    html.style.colorScheme = theme.base
+    for (const [name, value] of Object.entries(theme.vars)) html.style.setProperty(name, value)
+    return () => Object.keys(theme.vars).forEach((name) => html.style.removeProperty(name))
   }, [theme])
 
   useKeyboard()
@@ -62,7 +67,7 @@ function Shell() {
       {phone ? <PhoneShell /> : <DesktopShell />}
       <TokenModal />
       <PlaylistPicker />
-      <Toaster theme={theme} position={phone ? 'top-center' : 'bottom-right'} offset={phone ? undefined : { bottom: 92, right: 24 }} />
+      <Toaster theme={theme.base} position={phone ? 'top-center' : 'bottom-right'} offset={phone ? undefined : { bottom: 92, right: 24 }} />
     </>
   )
 }
@@ -78,7 +83,7 @@ function useKeyboard() {
   const app = useApp()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const typing = e.target instanceof HTMLElement && e.target.matches('input:not([type=range]), textarea, [contenteditable], [role=slider]')
+      const typing = e.target instanceof HTMLElement && e.target.matches('input:not([type=range]), select, textarea, [contenteditable], [role=slider]')
       const cmd = e.metaKey || e.ctrlKey
       if (cmd && e.key.toLowerCase() === 'f') {
         e.preventDefault()
@@ -337,6 +342,7 @@ function DesktopShell() {
             </p>
             <SidebarMenu>
               <Item value="device" icon={<Smartphone />} label="iPhone" badge={app.link !== 'connected' && <DeviceStatus />} />
+              <Item value="settings" icon={<Settings />} label="Settings" />
             </SidebarMenu>
           </SidebarFooter>
         </Sidebar>
@@ -387,7 +393,10 @@ function PhoneShell() {
   const items: ToolbarEntry[] = []
   if (app.route.detail) items.push([{ label: 'Back', icon: <ChevronLeft />, onSelect: app.back }])
   items.push(v === 'search' && !app.route.detail ? <SearchBox className="min-w-0 flex-1" /> : 'spacer')
-  items.push([{ label: 'iPhone', icon: <Smartphone />, pressed: v === 'device', onSelect: () => app.go({ view: 'device' }) }])
+  items.push([
+    { label: 'iPhone', icon: <Smartphone />, pressed: v === 'device', onSelect: () => app.go({ view: 'device' }) },
+    { label: 'Settings', icon: <Settings />, pressed: v === 'settings', onSelect: () => app.go({ view: 'settings' }) },
+  ])
 
   return (
     <div className="relative h-svh">
@@ -402,7 +411,7 @@ function PhoneShell() {
         <TabBar
           aria-label="Sections"
           items={tabs}
-          value={libraryViews.includes(v) ? 'library' : v === 'device' ? '' : v}
+          value={libraryViews.includes(v) ? 'library' : v === 'device' || v === 'settings' ? '' : v}
           onValueChange={(t) => app.go({ view: t === 'library' ? shelf : (t as View) })}
         />
       </div>

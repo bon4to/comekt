@@ -67,7 +67,7 @@ export type NowPlaying = {
   artistId?: string
 }
 
-export type View = 'home' | 'search' | 'playlists' | 'albums' | 'artists' | 'queue' | 'device'
+export type View = 'home' | 'search' | 'playlists' | 'albums' | 'artists' | 'queue' | 'device' | 'settings'
 /** A page: a view, or with `detail` set, one playlist, album or artist in it. Under Search that is a catalog album or artist. */
 export type Route = { view: View; detail?: Collection }
 /** Where each kind of collection lives in the sidebar. */
@@ -228,6 +228,9 @@ function useStore() {
   /** Searches that found something, newest first. */
   const [searches, setSearches] = useState(() => savedList('recentSearches'))
   useEffect(() => localStorage.setItem('recentSearches', JSON.stringify(searches)), [searches])
+  /** 'system', or the id of a theme in lib/theme.ts. */
+  const [appearance, setAppearance] = useState(() => localStorage.getItem('comektTheme') ?? 'system')
+  useEffect(() => localStorage.setItem('comektTheme', appearance), [appearance])
   const [attempt, setAttempt] = useState(0)
   const [server, setServer] = useState<'connecting' | 'open' | 'closed'>('connecting')
   const [phone, setPhone] = useState<boolean | null>(null)
@@ -424,6 +427,13 @@ function useStore() {
       setToken(t)
       setAttempt((n) => n + 1)
     },
+    /** Forgets this browser's pairing. The reload also clears the library it showed, for a browser someone lent. */
+    forget: () => {
+      localStorage.removeItem('comektToken')
+      location.reload()
+    },
+    appearance,
+    setAppearance,
 
     /** What plays on the iPhone, or null when nothing does. */
     playing,
