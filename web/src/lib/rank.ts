@@ -2,12 +2,16 @@
 // against the query, weak matches are hidden, and the section with the best match comes first.
 // shortcut: no typo tolerance and no popularity, only how a name matches the query; a better one is #27.
 
-/** Lowercase, without diacritics, apostrophes or other punctuation: "Beyoncé's Hits!" is "beyonces hits". */
+// letters that Unicode doesn't split into a base letter and a mark, as people type them without the accent
+const plain: Record<string, string> = { ł: 'l', ø: 'o', đ: 'd', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe' }
+
+/** Lowercase, without diacritics, apostrophes or other punctuation: "Beyoncé's Hits!" is "beyonces hits", "Biały" "bialy". */
 export const normalize = (s: string) =>
   s
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
+    .replace(/[łøđıßæœ]/g, (c) => plain[c])
     .replace(/['’]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
@@ -47,8 +51,9 @@ export function rank<A extends Named, S extends Titled, L extends Titled>(query:
       .map((x) => ({ x, s: of(x) }))
       .filter((r) => r.s >= shown)
       .sort((a, b) => b.s - a.s) // stable: equals keep iTunes' order
-  // a song or album by the artist searched for shows too, a little below one named like the query
-  const titled = (x: Titled) => Math.max(match(x.title, query), 0.8 * match(x.artist, query))
+  // a song or album by the artist searched for shows too, a little below one named like the query; so does one whose
+  // title and artist hold the query's words between them ("cypis wegorz")
+  const titled = (x: Titled) => Math.max(match(x.title, query), 0.8 * match(x.artist, query), match(`${x.title} ${x.artist}`, query))
   const artists = keep(found.artists, (a) => match(a.name, query))
   const songs = keep(found.songs, titled)
   const albums = keep(found.albums, titled)

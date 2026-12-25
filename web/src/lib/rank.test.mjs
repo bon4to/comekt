@@ -11,6 +11,7 @@ test('normalizes case, diacritics and punctuation', () => {
   assert.equal(normalize('  Beyoncé’s HITS!  '), 'beyonces hits')
   assert.equal(normalize('Que$E'), 'que e')
   assert.equal(normalize('AC/DC'), 'ac dc')
+  assert.equal(normalize('Gdzie Jest Biały Węgorz'), 'gdzie jest bialy wegorz', 'ł has no mark to drop')
 })
 
 test('scores a name against the query', () => {
@@ -83,4 +84,35 @@ test('abbey ro: albums first, the Beatles songs hidden', () => {
   assert.deepEqual(r.albums.map((a) => a.title), ['Abbey Road (2019 Mix)', 'The Other Side of Abbey Road'])
   assert.deepEqual(r.artists.map((a) => a.name), ['Abbey Road Ensemble'])
   assert.deepEqual(r.songs, [])
+})
+
+// #1: iTunes' search misses Cypis' original, which the server adds from a lookup of Cypis, ahead of the search's songs
+test('gdzie jest bialy wegorz: the original among the covers, first of equal titles', () => {
+  const r = rank('gdzie jest bialy wegorz', {
+    artists: [artist('maromaro1337'), artist('Cypis'), artist('Kulawy Wojak')],
+    songs: [
+      song('Gdzie Jest Biały Węgorz (Zejście)', 'Cypis'),
+      song('Jeszcze Nie Idziemy Spać', 'Cypis'),
+      song('Gdzie Jest Biały Węgorz? (Zejście)', 'maromaro1337'),
+      song('Dancing Polish Cow', 'Julito Marana'),
+      song('Gdzie jest Biały Węgorz ale jako Bridgertonowie', 'Miko Blascello'),
+      song('Gdzie Jest Biały Węgorz', 'Kulawy Wojak'),
+    ],
+    albums: [],
+  })
+  assert.deepEqual(r.order, ['songs'])
+  assert.deepEqual(
+    r.songs.map((s) => s.artist),
+    ['Cypis', 'maromaro1337', 'Kulawy Wojak', 'Miko Blascello'],
+  )
+})
+
+test('cypis wegorz: the artist and a title word find the song between them', () => {
+  const r = rank('cypis wegorz', {
+    artists: [],
+    songs: [song('Gdzie Jest Biały Węgorz (Zejście)', 'Cypis'), song('Jeszcze Nie Idziemy Spać', 'Cypis')],
+    albums: [],
+  })
+  assert.deepEqual(r.order, ['songs'])
+  assert.deepEqual(r.songs.map((s) => s.title), ['Gdzie Jest Biały Węgorz (Zejście)'])
 })

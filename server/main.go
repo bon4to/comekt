@@ -24,6 +24,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/coder/websocket"
 	"github.com/skip2/go-qrcode"
@@ -358,10 +359,12 @@ func reply(w http.ResponseWriter, v any) {
 }
 
 // search finds songs, artists and albums in the catalog. One iTunes call answers all three: iTunes allows about
-// 20 calls a minute, and the remote searches as the user types.
+// 20 calls a minute, and the remote searches as the user types. When iTunes seems to have missed an artist's songs
+// (missedArtist), one more lookup adds them, and the remote's ranking hides those that don't match.
 func search(w http.ResponseWriter, r *http.Request, country string) {
+	q := r.URL.Query().Get("q")
 	results, err := ask(r.Context(), "search", url.Values{
-		"term":    {r.URL.Query().Get("q")},
+		"term":    {q},
 		"media":   {"music"},
 		"entity":  {"musicArtist,album,song"},
 		"limit":   {"25"}, // songs; iTunes adds a few artists and albums
@@ -371,7 +374,73 @@ func search(w http.ResponseWriter, r *http.Request, country string) {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
-	reply(w, sortResults(results))
+	f := sortResults(results)
+	// shortcut: nothing is cached, so typing on repeats these calls; cache lookups by artist if the rate limit bites.
+	if a := missedArtist(r.Context(), country, q, results); a != 0 {
+		more, err := ask(r.Context(), "lookup", url.Values{"id": {id(a)}, "entity": {"song"}, "limit": {"200"}, "country": {country}})
+		if err == nil {
+			// first: among equal matches, the artist's own song comes before the covers iTunes listed in its place
+			f.Songs = append(songsBy(more, a, 200), f.Songs...)
+		}
+	}
+	reply(w, f)
+}
+
+// missedArtist returns an artist whose songs the search may have missed, or 0. iTunes' search leaves out some songs
+// that an artist lookup lists (#1): "gdzie jest bialy wegorz" lists Cypis but only covers of his song, and
+// "cypis wegorz" finds nothing at all. It picks one only in those two cases; picking costs no call in the first, one
+// artist search in the second.
+func missedArtist(ctx context.Context, country, q string, results []result) int64 {
+	terms := words(q)
+	if len(results) == 0 {
+		if len(terms) < 2 {
+			return 0
+		}
+		// an artist and a title word, maybe: find the artist by the first word, preferring one the query starts with
+		found, err := ask(ctx, "search", url.Values{"term": {terms[0]}, "entity": {"musicArtist"}, "limit": {"5"}, "country": {country}})
+		if err != nil || len(found) == 0 {
+			return 0
+		}
+		for _, a := range found {
+			if strings.HasPrefix(strings.Join(terms, " ")+" ", strings.Join(words(a.Artist), " ")+" ") {
+				return a.ArtistID
+			}
+		}
+		return found[0].ArtistID
+	}
+	// an artist listed with none of its songs or albums, under a name unlike the query: iTunes matched it by a song it
+	// left out. One named like the query is listed for its name, and its songs would all rank as songs by it.
+	listed := map[int64]bool{}
+	for _, r := range results {
+		if r.Wrapper != "artist" {
+			listed[r.ArtistID] = true
+		}
+	}
+	for _, r := range results {
+		if r.Wrapper == "artist" && !listed[r.ArtistID] && !named(r.Artist, terms) {
+			return r.ArtistID
+		}
+	}
+	return 0
+}
+
+// words splits s into lowercase words of letters and digits.
+func words(s string) []string {
+	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+}
+
+// named reports whether a word of the query starts a word of the name, as the remote's ranking matches names.
+// shortcut: "é" and "e" differ here, unlike in the remote; a miss costs a lookup, whose songs then show as songs by
+// the artist searched for. Fold accents here too if that shows up.
+func named(name string, terms []string) bool {
+	for _, w := range words(name) {
+		for _, t := range terms {
+			if strings.HasPrefix(w, t) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // lookup returns a catalog album or artist, by store ID, with its songs.
