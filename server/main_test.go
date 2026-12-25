@@ -154,9 +154,21 @@ func TestIndex(t *testing.T) {
 func TestReplayOnlyState(t *testing.T) {
 	srv := httptest.NewServer(newServer("secret", "us"))
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second) // the 2 MiB cover crosses 3 sockets; slow under -race on a busy machine
 	defer cancel()
 	ws := "ws" + strings.TrimPrefix(srv.URL, "http") + "/ws?token=secret"
+
+	// A probe remote tells when the hub has stored every message: the hub stores a message before relaying it,
+	// in the order the phone sent them, so once the probe gets the last one the rest are stored.
+	probe, _, err := websocket.Dial(ctx, ws, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer probe.CloseNow()
+	probe.SetReadLimit(4 << 20)
+	if _, _, err := probe.Read(ctx); err != nil { // its "phone offline" comes after the hub has registered it
+		t.Fatal(err)
+	}
 
 	phone, _, err := websocket.Dial(ctx, ws+"&role=phone", nil)
 	if err != nil {
@@ -178,7 +190,16 @@ func TestReplayOnlyState(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	time.Sleep(300 * time.Millisecond) // let the hub store them, the 2 MiB cover too, before the remote joins
+	for {
+		_, b, err := probe.Read(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(b) == `{"type":"error","message":"x"}` {
+			break
+		}
+	}
+	probe.CloseNow()
 
 	remote, _, err := websocket.Dial(ctx, ws, nil)
 	if err != nil {
