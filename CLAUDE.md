@@ -13,11 +13,12 @@ Self-hosted remote for Apple Music. The iPhone's Music app stays the player; `io
 
 The code is the source of truth; these are the two ends to keep in sync.
 
-- Browser to phone: `{"cmd": ...}`, sent through `send` in `web/src/store.tsx`, handled in `Bridge.handle` (`ios/Connect/Bridge.swift`).
+- Browser to phone: `{"cmd": ...}`, sent through `send` in `web/src/store.tsx`, handled in `Bridge.handle` (`ios/Comekt/Bridge.swift`).
 - Phone to browsers: `{"type": "state" | "cover" | "playlists" | "albums" | "artists" | "songs" | "artwork" | "error"}`, sent by `Bridge`, handled in `handle` in `web/src/store.tsx`. The server relays every one to every browser, and replays only the latest `state`, `cover` and `playlists` to a browser that connects later (`replayed` in `server/main.go`): the rest answer one browser's request.
-- The library (`ios/Connect/Library.swift`, free `MPMediaQuery` APIs only):
+- The library (`ios/Comekt/Library.swift`, free `MPMediaQuery` APIs only):
   - `albums` and `artists` ask for those lists; `songs` with `kind` (`playlist`, `album` or `artist`) and `id` asks for a collection's songs and its header. Lists come in pages of 250 with `offset` and `total`, which `join` in `web/src/lib/paged.ts` puts back together, so no message nears the server's read limit (16 MiB from the phone, 1 MiB from a browser).
   - `artwork` with an album `id` answers with one 600 px JPEG data URL. Lists never carry artwork: the browser asks per cover as it scrolls into view (`useThumb`) and caches it. Every artwork URL passes `image()` in `web/src/lib/image.ts`.
+  - An artist is an album artist (`albumArtistPersistentID`), as the Music app's Artists list groups them: every `artistId` the phone sends, on songs, albums and the song playing, is the album artist's, so a credit like "X feat. Y" opens X's page. A compilation's songs and albums have none.
   - `playCollection` plays a collection from the top, from one song (`from`) or shuffled. `playNext`, `playLater` and `addToPlaylist` take a library song as `item` (its `persistentID`) and a catalog song as `id` (its store ID).
   - `state` carries `itemId`, `albumId` and `artistId` when the song playing is in the library, and `storeId`, empty for a song not from Apple Music. Without `itemId`, `albumId` and `artistId` are the catalog's store IDs: the phone looks the store ID up in the iTunes Search API (`lookUp` in `Bridge`), which also gives the artwork that streamed songs often lack. With them the song playing takes a listed song's menu (`playerMenu` in `web/src/player.tsx`).
   - The playing song's cover is full size, never shrunk: the remote's Now Playing panel and full screen player show it large. `state` carries it as `artwork`, an iTunes URL the browser loads from Apple, when the phone found the song in the catalog; else as `cover`, the number of a `cover` message the phone sends once per song (and again on reconnecting) with the whole JPEG. It never rides in every `state`: a full-size cover can be megabytes, and `state` goes out on every play, seek and volume change.
@@ -31,8 +32,9 @@ The code is the source of truth; these are the two ends to keep in sync.
 ## Gotchas
 
 - `ios/Comekt.xcodeproj` is generated. Change `ios/project.yml`, then run `xcodegen generate` in `ios/`; edits made in Xcode's settings UI disappear on the next generate.
+- Each release attaches `Comekt.ipa`, built unsigned by `ios/ipa.sh` (CI runs it too). People install it with a sideloading tool that signs it with their own free Apple ID, so nothing may need a paid entitlement.
 - iOS behaviour is only verifiable on a real iPhone. An unsigned `xcodebuild` proves it compiles; report device behaviour as unverified until the user has tried it.
-- Favorites (the star) use MediaPlayer's private favorite request in `ios/Connect/Favorites.swift`, because the public API has none on a free Apple ID. Re-test it on a device after major iOS updates.
+- Favorites (the star) use MediaPlayer's private favorite request in `ios/Comekt/Favorites.swift`, because the public API has none on a free Apple ID. Re-test it on a device after major iOS updates.
 - Volume is set through the slider inside a hidden `MPVolumeView` in `Bridge`, because iOS has no API that sets the system volume (#18). Re-test it, with the phone locked, after major iOS updates.
 - iOS exposes the current song only. The Music app's Up Next list is unreadable, so the web remote's queue shows only what Comekt queued, tracked in the browser (issue #9). It also doesn't say which playlist the Music app plays from: Go to Playlist shows only for one Comekt started. The remote matches the playing song by store ID when both sides have one, else by title and artist.
 - The web remote shows only what the protocol carries. Home shows the library's playlists, albums and artists, not recommendations (#7); the Library's Songs and Recently Added wait for phone data (#8); the shuffle and repeat toggles and download show disabled.

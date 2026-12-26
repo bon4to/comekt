@@ -22,11 +22,13 @@ enum Library {
         }
     }
 
+    /// The artists as the Music app lists them: by album artist, so a song credited "X feat. Y" sits under X. The
+    /// compilations' album artist ("Various Artists") isn't one.
     static func artists() -> [[String: Any]] {
-        (MPMediaQuery.artists().collections ?? []).compactMap { artist in
-            guard let rep = artist.representativeItem else { return nil }
+        (byAlbumArtist().collections ?? []).compactMap { artist in
+            guard let rep = artist.representativeItem, !artist.items.allSatisfy(\.isCompilation) else { return nil }
             // the remote shows an artist with the artwork of one of its albums
-            return ["id": String(rep.artistPersistentID), "name": rep.artist ?? "", "genre": rep.genre ?? "",
+            return ["id": String(albumArtistID(rep)), "name": albumArtist(rep), "genre": rep.genre ?? "",
                     "album": String(rep.albumPersistentID), "songs": artist.count]
         }
     }
@@ -39,11 +41,16 @@ enum Library {
         switch kind {
         case "playlist": (query, property) = (.playlists(), MPMediaPlaylistPropertyPersistentID)
         case "album": (query, property) = (.albums(), MPMediaItemPropertyAlbumPersistentID)
-        case "artist": (query, property) = (.artists(), MPMediaItemPropertyArtistPersistentID)
+        case "artist": (query, property) = (byAlbumArtist(), MPMediaItemPropertyAlbumArtistPersistentID)
         default: return nil
         }
         query.addFilterPredicate(MPMediaPropertyPredicate(value: NSNumber(value: pid), forProperty: property))
-        return query.collections?.first
+        if let found = query.collections?.first { return found }
+        // a song with no album artist links its track artist (albumArtistID), as did every link before #31
+        guard kind == "artist" else { return nil }
+        let byTrack = MPMediaQuery.artists()
+        byTrack.addFilterPredicate(MPMediaPropertyPredicate(value: NSNumber(value: pid), forProperty: MPMediaItemPropertyArtistPersistentID))
+        return byTrack.collections?.first
     }
 
     /// A song in the library, or nil for one that isn't (a streamed song, for one).
@@ -64,7 +71,7 @@ enum Library {
             "track": item.albumTrackNumber,
         ]
         if item.albumPersistentID != 0 { s["albumId"] = String(item.albumPersistentID) }
-        if item.artistPersistentID != 0 { s["artistId"] = String(item.artistPersistentID) }
+        if let artist = artistID(item) { s["artistId"] = artist }
         return s
     }
 
@@ -73,7 +80,7 @@ enum Library {
         guard let rep = list.representativeItem else { return ["name": (list as? MPMediaPlaylist)?.name ?? ""] }
         switch kind {
         case "playlist": return ["name": (list as? MPMediaPlaylist)?.name ?? ""]
-        case "artist": return ["name": rep.artist ?? ""]
+        case "artist": return ["name": albumArtist(rep)]
         default:
             var h: [String: Any] = ["name": rep.albumTitle ?? "", "artist": albumArtist(rep), "genre": rep.genre ?? ""]
             if let artist = artistID(rep) { h["artistId"] = artist }
@@ -88,7 +95,7 @@ enum Library {
         // "itemId" lets the remote treat the song playing as a listed one: queue it, add it to a playlist
         var ids = ["itemId": String(item.persistentID)]
         if item.albumPersistentID != 0 { ids["albumId"] = String(item.albumPersistentID) }
-        if item.artistPersistentID != 0 { ids["artistId"] = String(item.artistPersistentID) }
+        if let artist = artistID(item) { ids["artistId"] = artist }
         return ids
     }
 
@@ -114,9 +121,23 @@ enum Library {
         item.albumArtist ?? item.artist ?? ""
     }
 
-    /// The artist page an album links to. A compilation's album artist ("Various Artists") has no page of its own.
+    /// Songs grouped by album artist, as the Music app's Artists list groups them; MPMediaQuery has no factory for it.
+    private static func byAlbumArtist() -> MPMediaQuery {
+        let query = MPMediaQuery.songs()
+        query.groupingType = .albumArtist
+        return query
+    }
+
+    /// The artist a song files under in the Music app's Artists list: its album artist, else its own artist.
+    private static func albumArtistID(_ item: MPMediaItem) -> UInt64 {
+        item.albumArtistPersistentID != 0 ? item.albumArtistPersistentID : item.artistPersistentID
+    }
+
+    /// The artist page a song or album links to: its album artist's, with all of that artist's songs, not the page of
+    /// one credit ("X feat. Y"). A compilation's album artist ("Various Artists") has no page of its own.
     private static func artistID(_ item: MPMediaItem) -> String? {
-        guard item.artistPersistentID != 0, albumArtist(item) == item.artist else { return nil }
-        return String(item.artistPersistentID)
+        let id = albumArtistID(item)
+        guard id != 0, !item.isCompilation else { return nil }
+        return String(id)
     }
 }
